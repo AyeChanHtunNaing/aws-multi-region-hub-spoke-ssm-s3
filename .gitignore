@@ -1,0 +1,15 @@
+# Terraform & Packer
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl
+crash.log
+override.tf
+override.tf.json
+*.tfvars
+!variables.pkrvars.hcl
+manifest.json
+
+# OS
+.DS_Store
