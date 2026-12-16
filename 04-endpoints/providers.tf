@@ -1,10 +1,10 @@
-# Default provider: Singapore (central S3 Hub + SG SSM Hub & Spoke)
 provider "aws" {
-  region = var.singapore_region
+  region = local.regions.singapore
 
   default_tags {
     tags = {
       Project   = "ssm-3region-hub-spoke"
+      Stage     = "04-endpoints"
       ManagedBy = "Terraform"
     }
   }
@@ -12,11 +12,12 @@ provider "aws" {
 
 provider "aws" {
   alias  = "tokyo"
-  region = var.tokyo_region
+  region = local.regions.tokyo
 
   default_tags {
     tags = {
       Project   = "ssm-3region-hub-spoke"
+      Stage     = "04-endpoints"
       ManagedBy = "Terraform"
     }
   }
@@ -24,11 +25,12 @@ provider "aws" {
 
 provider "aws" {
   alias  = "ireland"
-  region = var.ireland_region
+  region = local.regions.ireland
 
   default_tags {
     tags = {
       Project   = "ssm-3region-hub-spoke"
+      Stage     = "04-endpoints"
       ManagedBy = "Terraform"
     }
   }

@@ -8,7 +8,36 @@ Private EC2 instances in every Spoke VPC have **no Internet Gateway, no NAT Gate
 
 ## Architecture
 
-![Multi-Region Hub-and-Spoke Architecture](docs/architecture.png)
+![Multi-Region Hub-and-Spoke Architecture](assets/architecture.png)
+
+<details>
+<summary>Mermaid Overview</summary>
+
+```mermaid
+flowchart LR
+  subgraph SG["Singapore (ap-southeast-1)"]
+    SGHUB["sg-hub-vpc 10.0.0.0/16<br/>Endpoints: ssm, ssmmessages, ec2messages<br/>+ Centralized S3 Interface Endpoint"]
+    SGSPOKE["sg-spoke-vpc 10.10.0.0/16<br/>Private EC2"]
+    SGSPOKE <-- "Same-Region Peering (SSM + S3)" --> SGHUB
+  end
+
+  subgraph JP["Tokyo (ap-northeast-1)"]
+    JPHUB["jp-hub-vpc 172.16.0.0/16<br/>Endpoints: ssm, ssmmessages, ec2messages"]
+    JPSPOKE["jp-spoke-vpc 172.17.0.0/16<br/>Private EC2"]
+    JPSPOKE <-- "Same-Region Peering (SSM)" --> JPHUB
+  end
+
+  subgraph IE["Ireland (eu-west-1)"]
+    IEHUB["ie-hub-vpc 192.168.0.0/16<br/>Endpoints: ssm, ssmmessages, ec2messages"]
+    IESPOKE["ie-spoke-vpc 192.169.0.0/16<br/>Private EC2"]
+    IESPOKE <-- "Same-Region Peering (SSM)" --> IEHUB
+  end
+
+  JPSPOKE <-. "Cross-Region Peering (S3 only)" .-> SGHUB
+  IESPOKE <-. "Cross-Region Peering (S3 only)" .-> SGHUB
+```
+
+</details>
 
 ---
 
@@ -39,7 +68,7 @@ Private EC2 instances in every Spoke VPC have **no Internet Gateway, no NAT Gate
 
 | Design Choice | Reason |
 | :--- | :--- |
-| **Reusable `regional-hub-spoke` module** | Eliminates duplicating VPC, peering, endpoint, and PHZ code across 3 regions; everything deploys and destroys in a single `terraform apply` / `destroy`. |
+| **Staged directories (`01-ami` → `05-compute`)** | Clean separation by lifecycle (AMI, VPC, Peering, Endpoints/DNS, Compute) linked via `terraform_remote_state` so each layer can be applied or destroyed independently. |
 | **`private_dns_enabled = false` + Route 53 PHZs** | AWS-managed private DNS on an Interface Endpoint only works inside its own Hub VPC. Custom PHZs can be associated with Spoke VPCs (including cross-region). |
 | **Centralized S3 Interface Endpoint (not Gateway)** | S3 Gateway Endpoints cannot be accessed across VPC Peering. An S3 Interface Endpoint gets private ENI IPs in Singapore Hub that peered Spokes in Tokyo and Ireland can reach. |
 | **Strip `*.` from S3 Endpoint DNS (`replace(..., "*.", "")`)** | S3 Interface Endpoint `dns_entry[0].dns_name` includes a leading `*.`, which is invalid as a Route 53 Alias target unless stripped. Both apex and wildcard A records are created. |
@@ -51,27 +80,18 @@ Private EC2 instances in every Spoke VPC have **no Internet Gateway, no NAT Gate
 
 ```text
 .
-├── packer/
+├── 01-ami/
 │   ├── ubuntu-no-ssm.pkr.hcl          # Builds Ubuntu 24.04 without SSM Agent & copies to all 3 regions
 │   ├── variables.pkr.hcl              # Packer variable definitions
 │   └── variables.pkrvars.hcl          # Default region/owner values
-└── terraform/
-    ├── versions.tf                    # Terraform >= 1.5.0, AWS provider >= 6.0.0
-    ├── providers.tf                   # Default (Singapore), aws.tokyo, aws.ireland
-    ├── variables.tf                   # Regions, CIDRs, AMI tag, instance type
-    ├── main.tf                        # Shared IAM role, 3 region module calls, cross-region peerings & S3 PHZ links
-    ├── outputs.tf                     # Instance IDs, private IPs, start-session commands
-    └── modules/
-        └── regional-hub-spoke/
-            ├── versions.tf
-            ├── variables.tf
-            ├── vpc.tf                 # Hub VPC (2 AZ private subnets) + Spoke VPC (1 private subnet)
-            ├── peering.tf             # Same-region Spoke <-> Hub VPC Peering & routes
-            ├── security.tf            # SSM Endpoint SG, S3 Endpoint SG (SG only), Spoke EC2 SG (443 egress only)
-            ├── endpoints.tf           # ssm, ssmmessages, ec2messages (+ s3 when enable_s3_endpoint = true)
-            ├── route53.tf             # Private Hosted Zones & Alias records
-            ├── compute.tf             # AMI lookup + Spoke EC2 with S3 SSM Agent bootstrap
-            └── outputs.tf
+├── 02-vpc/                            # 6 VPCs (3 Hubs + 3 Spokes), private subnets (2 AZs/Hub), route tables
+├── 03-peering/                        # 3 same-region + 2 cross-region VPC peerings & routes
+├── 04-endpoints/                      # Regional SSM endpoints, central SG S3 endpoint, SGs, Route 53 PHZs
+├── 05-compute/                        # Shared IAM Role, Spoke SGs, and 3 EC2s (SSM Agent auto-install via S3)
+├── assets/
+│   └── architecture.png               # Architecture diagram
+├── manual.md                          # Exact apply and destroy order
+└── README.md
 ```
 
 ---
@@ -92,19 +112,20 @@ Private EC2 instances in every Spoke VPC have **no Internet Gateway, no NAT Gate
 Builds an Ubuntu 24.04 AMI in Singapore with `amazon-ssm-agent` removed and copies it automatically to Tokyo and Ireland:
 
 ```bash
-cd packer
+cd 01-ami
 packer init .
 packer build -var-file=variables.pkrvars.hcl .
 ```
 
-### 2. Deploy the Infrastructure (Terraform)
+### 2. Deploy the Infrastructure in Order (Terraform)
+
+See [manual.md](manual.md) for details. Each stage reads outputs from `../02-vpc/terraform.tfstate`.
 
 ```bash
-cd ../terraform
-terraform init
-terraform validate
-terraform plan
-terraform apply
+(cd 02-vpc       && terraform init && terraform apply)
+(cd 03-peering   && terraform init && terraform apply)
+(cd 04-endpoints && terraform init && terraform apply)
+(cd 05-compute   && terraform init && terraform apply)
 ```
 
 Wait **2–3 minutes** after `terraform apply` finishes so each Spoke EC2 can download and install `amazon-ssm-agent.deb` from Singapore S3 and register with its regional SSM service.
@@ -124,15 +145,16 @@ aws ssm describe-instance-information --region eu-west-1      --query "InstanceI
 ### 2. Connect via Session Manager
 
 ```bash
+cd 05-compute
 terraform output ssm_start_session_commands
 aws ssm start-session --target <instance-id> --region <region>
 ```
 
-### 3. Verify Private DNS, Bootstrap Log, and No Internet Inside Any Instance
+### 3. Verify Private DNS, SSM Install Log, and No Internet Inside Any Instance
 
 ```bash
 # Confirm SSM Agent downloaded from Singapore S3 over private network
-cat /var/log/ssm-bootstrap.log
+cat /var/log/ssm-install.log
 
 # Confirm S3 resolves to Singapore Hub private IP (10.0.x.x)
 nslookup s3.ap-southeast-1.amazonaws.com
@@ -152,6 +174,8 @@ ping -c 2 -W 2 8.8.8.8
 > **Cost warning:** Interface VPC Endpoints incur hourly and data-processing charges across all 3 regions. Destroy the stack when you finish testing.
 
 ```bash
-cd terraform
-terraform destroy
+(cd 05-compute   && terraform destroy)
+(cd 04-endpoints && terraform destroy)
+(cd 03-peering   && terraform destroy)
+(cd 02-vpc       && terraform destroy)
 ```

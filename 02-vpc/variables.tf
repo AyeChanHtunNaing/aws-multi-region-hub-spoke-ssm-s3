@@ -42,13 +42,3 @@ variable "ie_spoke_cidr" {
   type    = string
   default = "192.169.0.0/16"
 }
-
-variable "ami_name_tag" {
-  type    = string
-  default = "ssm-lab-ubuntu-no-ssm-agent"
-}
-
-variable "instance_type" {
-  type    = string
-  default = "t3.micro"
-}
