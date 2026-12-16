@@ -140,6 +140,37 @@ ping -c 2 -W 2 8.8.8.8
 
 ---
 
+## Verification Evidence
+
+### 1. Packer Custom AMI (No SSM Agent, Copied to All 3 Regions)
+![Packer AMI Build](assets/evidence/01-packer-ami.png)
+
+### 2. Same-Region & Cross-Region VPC Peering
+![VPC Peering Connections](assets/evidence/02-vpc-peering.png)
+
+### 3. VPC Interface Endpoints & `private_dns_enabled = false`
+![Singapore Interface Endpoints](assets/evidence/03-singapore-endpoints.png)
+![S3 Endpoint Private DNS Disabled](assets/evidence/04-s3-endpoint-private-dns-disabled.png)
+
+### 4. Route 53 Private Hosted Zones & Cross-Region S3 PHZ Association
+![Route 53 Private Hosted Zones](assets/evidence/05-route53-private-hosted-zones.png)
+![S3 PHZ Associated VPCs](assets/evidence/06-s3-phz-associated-vpcs.png)
+
+### 5. SSM Online Status Across All 3 Regions
+![SSM Online Status](assets/evidence/07-ssm-online-status.png)
+
+### 6. Session Manager & Private S3 Agent Install Proof
+**Tokyo (`ap-northeast-1`):**
+![Tokyo SSM Session](assets/evidence/08-tokyo-ssm-session.png)
+
+**Ireland (`eu-west-1`):**
+![Ireland SSM Session](assets/evidence/09-ireland-ssm-session.png)
+
+**Singapore (`ap-southeast-1`):**
+![Singapore SSM Session](assets/evidence/10-singapore-ssm-session.png)
+
+---
+
 ## Cleanup
 
 > **Cost warning:** Interface VPC Endpoints incur hourly and data-processing charges across all 3 regions. Destroy the stack when you finish testing.

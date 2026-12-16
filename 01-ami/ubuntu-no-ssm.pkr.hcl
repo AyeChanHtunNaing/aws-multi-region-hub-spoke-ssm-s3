@@ -12,7 +12,21 @@ source "amazon-ebs" "ubuntu_no_ssm" {
   region                                    = var.build_region
   ami_regions                               = var.target_regions
   instance_type                             = var.instance_type
+  associate_public_ip_address               = true
   temporary_security_group_source_public_ip = true
+
+  vpc_filter {
+    filters = {
+      "is-default" = "true"
+    }
+  }
+
+  subnet_filter {
+    filters = {
+      "default-for-az" = "true"
+    }
+    most_free = true
+  }
 
   tags = {
     Name = "${var.owner}-ubuntu-no-ssm-agent"
