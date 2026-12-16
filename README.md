@@ -10,35 +10,6 @@ Private EC2 instances in every Spoke VPC have **no Internet Gateway, no NAT Gate
 
 ![Multi-Region Hub-and-Spoke Architecture](docs/architecture.png)
 
-<details>
-<summary>Mermaid Overview</summary>
-
-```mermaid
-flowchart LR
-  subgraph SG["Singapore (ap-southeast-1)"]
-    SGHUB["sg-hub-vpc 10.0.0.0/16<br/>Endpoints: ssm, ssmmessages, ec2messages<br/>+ Centralized S3 Interface Endpoint"]
-    SGSPOKE["sg-spoke-vpc 10.10.0.0/16<br/>Private EC2"]
-    SGSPOKE <-- "Same-Region Peering (SSM + S3)" --> SGHUB
-  end
-
-  subgraph JP["Tokyo (ap-northeast-1)"]
-    JPHUB["jp-hub-vpc 172.16.0.0/16<br/>Endpoints: ssm, ssmmessages, ec2messages"]
-    JPSPOKE["jp-spoke-vpc 172.17.0.0/16<br/>Private EC2"]
-    JPSPOKE <-- "Same-Region Peering (SSM)" --> JPHUB
-  end
-
-  subgraph IE["Ireland (eu-west-1)"]
-    IEHUB["ie-hub-vpc 192.168.0.0/16<br/>Endpoints: ssm, ssmmessages, ec2messages"]
-    IESPOKE["ie-spoke-vpc 192.169.0.0/16<br/>Private EC2"]
-    IESPOKE <-- "Same-Region Peering (SSM)" --> IEHUB
-  end
-
-  JPSPOKE <-. "Cross-Region Peering (S3 only)" .-> SGHUB
-  IESPOKE <-. "Cross-Region Peering (S3 only)" .-> SGHUB
-```
-
-</details>
-
 ---
 
 ## Traffic Flows
