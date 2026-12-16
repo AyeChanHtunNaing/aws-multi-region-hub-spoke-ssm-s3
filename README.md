@@ -169,6 +169,43 @@ ping -c 2 -W 2 8.8.8.8
 **Singapore (`ap-southeast-1`):**
 ![Singapore SSM Session](assets/evidence/10-singapore-ssm-session.png)
 
+### 7. Route Tables Across All 3 Regions
+<details>
+<summary>Singapore, Tokyo, and Ireland Route Tables (Hub & Spoke)</summary>
+
+**Singapore (`ap-southeast-1`):**
+![sg-hub-rt](assets/evidence/11-sg-hub-rt.png)
+![sg-spoke-rt](assets/evidence/12-sg-spoke-rt.png)
+
+**Tokyo (`ap-northeast-1`):**
+![jp-hub-rt](assets/evidence/13-jp-hub-rt.png)
+![jp-spoke-rt](assets/evidence/14-jp-spoke-rt.png)
+
+**Ireland (`eu-west-1`):**
+![ie-hub-rt](assets/evidence/15-ie-hub-rt.png)
+![ie-spoke-rt](assets/evidence/16-ie-spoke-rt.png)
+
+</details>
+
+### 8. Security Groups Across All 3 Regions
+<details>
+<summary>Endpoint Inbound Rules & Spoke EC2 Outbound Rules</summary>
+
+**Singapore (`ap-southeast-1`):**
+![singapore-s3-endpoint-sg](assets/evidence/17-singapore-s3-endpoint-sg.png)
+![singapore-ssm-endpoints-sg](assets/evidence/18-singapore-ssm-endpoints-sg.png)
+![singapore-spoke-ec2-sg](assets/evidence/19-singapore-spoke-ec2-sg.png)
+
+**Tokyo (`ap-northeast-1`):**
+![jp-ssm-endpoints-sg](assets/evidence/20-jp-ssm-endpoints-sg.png)
+![jp-spoke-ec2-sg](assets/evidence/21-jp-spoke-ec2-sg.png)
+
+**Ireland (`eu-west-1`):**
+![ie-ssm-endpoints-sg](assets/evidence/22-ie-ssm-endpoints-sg.png)
+![ie-spoke-ec2-sg](assets/evidence/23-ie-spoke-ec2-sg.png)
+
+</details>
+
 ---
 
 ## Cleanup
