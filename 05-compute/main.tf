@@ -55,6 +55,7 @@ resource "aws_instance" "sg_spoke" {
   iam_instance_profile        = aws_iam_instance_profile.ssm_ec2.name
   associate_public_ip_address = false
   user_data                   = local.ssm_install_user_data
+  depends_on                  = [aws_iam_role_policy_attachment.ssm_core]
 
   tags = { Name = "sg-spoke-ec2" }
 }
@@ -68,6 +69,7 @@ resource "aws_instance" "jp_spoke" {
   iam_instance_profile        = aws_iam_instance_profile.ssm_ec2.name
   associate_public_ip_address = false
   user_data                   = local.ssm_install_user_data
+  depends_on                  = [aws_iam_role_policy_attachment.ssm_core]
 
   tags = { Name = "jp-spoke-ec2" }
 }
@@ -81,6 +83,7 @@ resource "aws_instance" "ie_spoke" {
   iam_instance_profile        = aws_iam_instance_profile.ssm_ec2.name
   associate_public_ip_address = false
   user_data                   = local.ssm_install_user_data
+  depends_on                  = [aws_iam_role_policy_attachment.ssm_core]
 
   tags = { Name = "ie-spoke-ec2" }
 }
