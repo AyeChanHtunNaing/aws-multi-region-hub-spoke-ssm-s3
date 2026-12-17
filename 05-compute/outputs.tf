@@ -14,10 +14,14 @@ output "instance_private_ips" {
   }
 }
 
+locals {
+  spoke_profile_flag = local.profiles.spoke != null ? " --profile ${local.profiles.spoke}" : ""
+}
+
 output "ssm_start_session_commands" {
   value = {
-    singapore = "aws ssm start-session --target ${aws_instance.sg_spoke.id} --region ${local.regions.singapore}"
-    tokyo     = "aws ssm start-session --target ${aws_instance.jp_spoke.id} --region ${local.regions.tokyo}"
-    ireland   = "aws ssm start-session --target ${aws_instance.ie_spoke.id} --region ${local.regions.ireland}"
+    singapore = "aws ssm start-session --target ${aws_instance.sg_spoke.id} --region ${local.regions.singapore}${local.spoke_profile_flag}"
+    tokyo     = "aws ssm start-session --target ${aws_instance.jp_spoke.id} --region ${local.regions.tokyo}${local.spoke_profile_flag}"
+    ireland   = "aws ssm start-session --target ${aws_instance.ie_spoke.id} --region ${local.regions.ireland}${local.spoke_profile_flag}"
   }
 }

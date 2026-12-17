@@ -1,6 +1,10 @@
 # Deployment & Destroy Order
 
-Each Terraform directory (`02-vpc` through `05-compute`) is an independent root with its own local state. Downstream stages read VPC, Subnet, and Route Table outputs from `../02-vpc/terraform.tfstate`.
+Each Terraform directory (`02-vpc` through `05-compute`) is an independent root with its own local state. Downstream stages read VPC, Subnet, Route Table, Profile, and Account ID outputs from `../02-vpc/terraform.tfstate`.
+
+## Cross-Account Configuration (Optional)
+
+By default (`hub_profile = null`, `spoke_profile = null`), all resources deploy into the default AWS credentials' account. To deploy Hub resources into one AWS account and Spoke resources into another, pass `-var="hub_profile=<hub-profile>" -var="spoke_profile=<spoke-profile>"` (or set them in `02-vpc/terraform.tfvars`) when applying `02-vpc`.
 
 ## Apply Order
 

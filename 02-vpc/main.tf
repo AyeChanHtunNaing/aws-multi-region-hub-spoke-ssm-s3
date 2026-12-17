@@ -1,8 +1,22 @@
 # ==========================================================
+# ACCOUNT IDENTITY (Hub vs Spoke)
+# ==========================================================
+data "aws_caller_identity" "hub" {}
+
+data "aws_caller_identity" "spoke" {
+  provider = aws.spoke_sg
+}
+
+# ==========================================================
 # SINGAPORE (ap-southeast-1) — Hub + Spoke
 # ==========================================================
 data "aws_availability_zones" "sg" {
   state = "available"
+}
+
+data "aws_availability_zones" "spoke_sg" {
+  provider = aws.spoke_sg
+  state    = "available"
 }
 
 resource "aws_vpc" "sg_hub" {
@@ -32,6 +46,7 @@ resource "aws_route_table_association" "sg_hub" {
 }
 
 resource "aws_vpc" "sg_spoke" {
+  provider             = aws.spoke_sg
   cidr_block           = var.sg_spoke_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -39,18 +54,21 @@ resource "aws_vpc" "sg_spoke" {
 }
 
 resource "aws_subnet" "sg_spoke_private" {
+  provider          = aws.spoke_sg
   vpc_id            = aws_vpc.sg_spoke.id
   cidr_block        = cidrsubnet(var.sg_spoke_cidr, 8, 1)
-  availability_zone = data.aws_availability_zones.sg.names[0]
+  availability_zone = data.aws_availability_zones.spoke_sg.names[0]
   tags              = { Name = "sg-spoke-private-1" }
 }
 
 resource "aws_route_table" "sg_spoke" {
-  vpc_id = aws_vpc.sg_spoke.id
-  tags   = { Name = "sg-spoke-rt" }
+  provider = aws.spoke_sg
+  vpc_id   = aws_vpc.sg_spoke.id
+  tags     = { Name = "sg-spoke-rt" }
 }
 
 resource "aws_route_table_association" "sg_spoke" {
+  provider       = aws.spoke_sg
   subnet_id      = aws_subnet.sg_spoke_private.id
   route_table_id = aws_route_table.sg_spoke.id
 }
@@ -60,6 +78,11 @@ resource "aws_route_table_association" "sg_spoke" {
 # ==========================================================
 data "aws_availability_zones" "jp" {
   provider = aws.tokyo
+  state    = "available"
+}
+
+data "aws_availability_zones" "spoke_jp" {
+  provider = aws.spoke_tokyo
   state    = "available"
 }
 
@@ -94,7 +117,7 @@ resource "aws_route_table_association" "jp_hub" {
 }
 
 resource "aws_vpc" "jp_spoke" {
-  provider             = aws.tokyo
+  provider             = aws.spoke_tokyo
   cidr_block           = var.jp_spoke_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -102,21 +125,21 @@ resource "aws_vpc" "jp_spoke" {
 }
 
 resource "aws_subnet" "jp_spoke_private" {
-  provider          = aws.tokyo
+  provider          = aws.spoke_tokyo
   vpc_id            = aws_vpc.jp_spoke.id
   cidr_block        = cidrsubnet(var.jp_spoke_cidr, 8, 1)
-  availability_zone = data.aws_availability_zones.jp.names[0]
+  availability_zone = data.aws_availability_zones.spoke_jp.names[0]
   tags              = { Name = "jp-spoke-private-1" }
 }
 
 resource "aws_route_table" "jp_spoke" {
-  provider = aws.tokyo
+  provider = aws.spoke_tokyo
   vpc_id   = aws_vpc.jp_spoke.id
   tags     = { Name = "jp-spoke-rt" }
 }
 
 resource "aws_route_table_association" "jp_spoke" {
-  provider       = aws.tokyo
+  provider       = aws.spoke_tokyo
   subnet_id      = aws_subnet.jp_spoke_private.id
   route_table_id = aws_route_table.jp_spoke.id
 }
@@ -126,6 +149,11 @@ resource "aws_route_table_association" "jp_spoke" {
 # ==========================================================
 data "aws_availability_zones" "ie" {
   provider = aws.ireland
+  state    = "available"
+}
+
+data "aws_availability_zones" "spoke_ie" {
+  provider = aws.spoke_ireland
   state    = "available"
 }
 
@@ -160,7 +188,7 @@ resource "aws_route_table_association" "ie_hub" {
 }
 
 resource "aws_vpc" "ie_spoke" {
-  provider             = aws.ireland
+  provider             = aws.spoke_ireland
   cidr_block           = var.ie_spoke_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -168,21 +196,21 @@ resource "aws_vpc" "ie_spoke" {
 }
 
 resource "aws_subnet" "ie_spoke_private" {
-  provider          = aws.ireland
+  provider          = aws.spoke_ireland
   vpc_id            = aws_vpc.ie_spoke.id
   cidr_block        = cidrsubnet(var.ie_spoke_cidr, 8, 1)
-  availability_zone = data.aws_availability_zones.ie.names[0]
+  availability_zone = data.aws_availability_zones.spoke_ie.names[0]
   tags              = { Name = "ie-spoke-private-1" }
 }
 
 resource "aws_route_table" "ie_spoke" {
-  provider = aws.ireland
+  provider = aws.spoke_ireland
   vpc_id   = aws_vpc.ie_spoke.id
   tags     = { Name = "ie-spoke-rt" }
 }
 
 resource "aws_route_table_association" "ie_spoke" {
-  provider       = aws.ireland
+  provider       = aws.spoke_ireland
   subnet_id      = aws_subnet.ie_spoke_private.id
   route_table_id = aws_route_table.ie_spoke.id
 }

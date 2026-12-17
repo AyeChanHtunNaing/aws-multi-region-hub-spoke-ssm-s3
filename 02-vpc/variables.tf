@@ -1,3 +1,15 @@
+variable "hub_profile" {
+  type        = string
+  description = "Optional AWS CLI profile for the Hub account (null uses default credentials)"
+  default     = null
+}
+
+variable "spoke_profile" {
+  type        = string
+  description = "Optional AWS CLI profile for the Spoke account (null uses default credentials for same-account mode)"
+  default     = null
+}
+
 variable "singapore_region" {
   type    = string
   default = "ap-southeast-1"

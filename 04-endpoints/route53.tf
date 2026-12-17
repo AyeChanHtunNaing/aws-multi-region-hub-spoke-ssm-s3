@@ -6,10 +6,18 @@ resource "aws_route53_zone" "sg_ssm" {
   tags = { Name = "sg-${each.key}-phz" }
 }
 
-resource "aws_route53_zone_association" "sg_ssm_spoke" {
-  for_each = local.ssm_services
+resource "aws_route53_vpc_association_authorization" "sg_ssm_spoke" {
+  for_each = local.is_cross_account ? local.ssm_services : toset([])
   zone_id  = aws_route53_zone.sg_ssm[each.key].zone_id
   vpc_id   = local.vpcs.sg_spoke
+}
+
+resource "aws_route53_zone_association" "sg_ssm_spoke" {
+  provider   = aws.spoke_sg
+  for_each   = local.ssm_services
+  zone_id    = aws_route53_zone.sg_ssm[each.key].zone_id
+  vpc_id     = local.vpcs.sg_spoke
+  depends_on = [aws_route53_vpc_association_authorization.sg_ssm_spoke]
 }
 
 resource "aws_route53_record" "sg_ssm_alias" {
@@ -32,21 +40,47 @@ resource "aws_route53_zone" "sg_s3" {
   tags = { Name = "sg-s3-phz" }
 }
 
-resource "aws_route53_zone_association" "sg_s3_sg_spoke" {
+resource "aws_route53_vpc_association_authorization" "sg_s3_sg_spoke" {
+  count   = local.is_cross_account ? 1 : 0
   zone_id = aws_route53_zone.sg_s3.zone_id
   vpc_id  = local.vpcs.sg_spoke
 }
 
-resource "aws_route53_zone_association" "sg_s3_jp_spoke" {
+resource "aws_route53_zone_association" "sg_s3_sg_spoke" {
+  provider   = aws.spoke_sg
+  zone_id    = aws_route53_zone.sg_s3.zone_id
+  vpc_id     = local.vpcs.sg_spoke
+  depends_on = [aws_route53_vpc_association_authorization.sg_s3_sg_spoke]
+}
+
+resource "aws_route53_vpc_association_authorization" "sg_s3_jp_spoke" {
+  count      = local.is_cross_account ? 1 : 0
   zone_id    = aws_route53_zone.sg_s3.zone_id
   vpc_id     = local.vpcs.jp_spoke
   vpc_region = local.regions.tokyo
 }
 
-resource "aws_route53_zone_association" "sg_s3_ie_spoke" {
+resource "aws_route53_zone_association" "sg_s3_jp_spoke" {
+  provider   = aws.spoke_tokyo
+  zone_id    = aws_route53_zone.sg_s3.zone_id
+  vpc_id     = local.vpcs.jp_spoke
+  vpc_region = local.regions.tokyo
+  depends_on = [aws_route53_vpc_association_authorization.sg_s3_jp_spoke]
+}
+
+resource "aws_route53_vpc_association_authorization" "sg_s3_ie_spoke" {
+  count      = local.is_cross_account ? 1 : 0
   zone_id    = aws_route53_zone.sg_s3.zone_id
   vpc_id     = local.vpcs.ie_spoke
   vpc_region = local.regions.ireland
+}
+
+resource "aws_route53_zone_association" "sg_s3_ie_spoke" {
+  provider   = aws.spoke_ireland
+  zone_id    = aws_route53_zone.sg_s3.zone_id
+  vpc_id     = local.vpcs.ie_spoke
+  vpc_region = local.regions.ireland
+  depends_on = [aws_route53_vpc_association_authorization.sg_s3_ie_spoke]
 }
 
 locals {
@@ -86,11 +120,19 @@ resource "aws_route53_zone" "jp_ssm" {
   tags = { Name = "jp-${each.key}-phz" }
 }
 
-resource "aws_route53_zone_association" "jp_ssm_spoke" {
+resource "aws_route53_vpc_association_authorization" "jp_ssm_spoke" {
   provider = aws.tokyo
-  for_each = local.ssm_services
+  for_each = local.is_cross_account ? local.ssm_services : toset([])
   zone_id  = aws_route53_zone.jp_ssm[each.key].zone_id
   vpc_id   = local.vpcs.jp_spoke
+}
+
+resource "aws_route53_zone_association" "jp_ssm_spoke" {
+  provider   = aws.spoke_tokyo
+  for_each   = local.ssm_services
+  zone_id    = aws_route53_zone.jp_ssm[each.key].zone_id
+  vpc_id     = local.vpcs.jp_spoke
+  depends_on = [aws_route53_vpc_association_authorization.jp_ssm_spoke]
 }
 
 resource "aws_route53_record" "jp_ssm_alias" {
@@ -116,11 +158,19 @@ resource "aws_route53_zone" "ie_ssm" {
   tags = { Name = "ie-${each.key}-phz" }
 }
 
-resource "aws_route53_zone_association" "ie_ssm_spoke" {
+resource "aws_route53_vpc_association_authorization" "ie_ssm_spoke" {
   provider = aws.ireland
-  for_each = local.ssm_services
+  for_each = local.is_cross_account ? local.ssm_services : toset([])
   zone_id  = aws_route53_zone.ie_ssm[each.key].zone_id
   vpc_id   = local.vpcs.ie_spoke
+}
+
+resource "aws_route53_zone_association" "ie_ssm_spoke" {
+  provider   = aws.spoke_ireland
+  for_each   = local.ssm_services
+  zone_id    = aws_route53_zone.ie_ssm[each.key].zone_id
+  vpc_id     = local.vpcs.ie_spoke
+  depends_on = [aws_route53_vpc_association_authorization.ie_ssm_spoke]
 }
 
 resource "aws_route53_record" "ie_ssm_alias" {

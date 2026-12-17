@@ -11,6 +11,7 @@ source "amazon-ebs" "ubuntu_no_ssm" {
   ami_name                                  = "${var.owner}-ubuntu-no-ssm-agent-{{timestamp}}"
   region                                    = var.build_region
   ami_regions                               = var.target_regions
+  ami_users                                 = var.ami_users
   instance_type                             = var.instance_type
   associate_public_ip_address               = true
   temporary_security_group_source_public_ip = true

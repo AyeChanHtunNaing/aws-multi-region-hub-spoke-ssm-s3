@@ -1,3 +1,21 @@
+output "account_ids" {
+  value = {
+    hub   = data.aws_caller_identity.hub.account_id
+    spoke = data.aws_caller_identity.spoke.account_id
+  }
+}
+
+output "is_cross_account" {
+  value = data.aws_caller_identity.hub.account_id != data.aws_caller_identity.spoke.account_id
+}
+
+output "profiles" {
+  value = {
+    hub   = var.hub_profile
+    spoke = var.spoke_profile
+  }
+}
+
 output "regions" {
   value = {
     singapore = var.singapore_region

@@ -21,3 +21,9 @@ variable "instance_type" {
   description = "Temporary EC2 instance type used by Packer"
   default     = "t3.micro"
 }
+
+variable "ami_users" {
+  type        = list(string)
+  description = "Optional AWS account IDs granted launch permission on the built AMIs (for cross-account Spoke deployments)"
+  default     = []
+}
