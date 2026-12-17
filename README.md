@@ -11,8 +11,6 @@ This guide covers deploying the **3-Region Hub-and-Spoke** architecture across *
 
 ![Cross-Account Multi-Region Hub-and-Spoke Architecture](assets/architecture.png)
 
-> Editable Excalidraw source: [assets/architecture.excalidraw](assets/architecture.excalidraw) (open in [excalidraw.com](https://excalidraw.com) or VS Code Excalidraw extension).
-
 ---
 
 ## Resource Ownership by Account
